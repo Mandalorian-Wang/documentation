@@ -1,0 +1,26 @@
+name: BoxLite CI lifecycle acceptance
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        default: services
+        type: choice
+        options: [services, failure, cancellation]
+permissions: {}
+jobs:
+  lifecycle:
+    runs-on: boxlite-1vcpu-1gbmem-10gbdisk
+    timeout-minutes: 5
+    services:
+      redis:
+        image: redis:7-alpine
+        options: --health-cmd "redis-cli ping" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - name: Verify service container
+        run: docker exec ${{ job.services.redis.id }} redis-cli ping
+      - name: Intentional failure
+        if: inputs.mode == 'failure'
+        run: exit 7
+      - name: Wait for cancellation
+        if: inputs.mode == 'cancellation'
+        run: sleep 240
