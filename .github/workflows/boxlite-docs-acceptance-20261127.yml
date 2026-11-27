@@ -1,0 +1,42 @@
+name: BoxLite docs acceptance
+on:
+  workflow_dispatch:
+permissions: {}
+jobs:
+  default:
+    runs-on: boxlite
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "BoxLite runner is working"
+          uname -sm
+          cat /etc/os-release
+          nproc
+          free -m
+          df -h /
+          docker info
+  build:
+    runs-on: boxlite-2vcpu-4gbmem-10gbdisk
+    timeout-minutes: 5
+    steps:
+      - run: |
+          echo "build complete" > result.txt
+          nproc
+          free -m
+          docker info
+      - uses: actions/upload-artifact@v4
+        with:
+          name: result
+          path: result.txt
+  verify:
+    needs: build
+    runs-on: boxlite-1vcpu-1gbmem-10gbdisk
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: result
+      - run: |
+          grep -Fx "build complete" result.txt
+          nproc
+          free -m
